@@ -21,6 +21,17 @@ import {
   scrapeReddit,
   scrapeTeraBox,
 } from "../scrapers/index.js";
+import { scrapeLayered } from "../scrapers/fallback.js";
+import {
+  scrapeMediafire,
+  scrapePixeldrain,
+  scrapeGDrive,
+  scrapeDoodstream,
+  scrapeCatbox,
+  scrapeSoundcloudMirror,
+  scrapeSsstik,
+} from "../scrapers/mirrors.js";
+import { scrapeLinkHosts, detectLinkHost } from "../scrapers/linkHosts.js";
 
 import { cleanUrl } from "../utils/index.js";
 
@@ -90,30 +101,44 @@ export async function analyzeUrlSilent(url, preferServer = "auto") {
   try {
     let data = null;
 
+    // Layer 1: link hosts, comics & anime.
+    const linkHost = detectLinkHost(url);
+    if (linkHost) {
+      return await scrapeLayered({
+        url,
+        platform: linkHost,
+        sources: [linkHost],
+        call: () => scrapeLinkHosts(url, linkHost),
+        mirrors: [],
+      });
+    }
+
     if (
       url.includes("tiktok.com") ||
       url.includes("vt.tiktok.com") ||
       url.includes("vm.tiktok.com") ||
       url.includes("tt.site")
     ) {
-      setTikTokSource(isServer2 ? "tikdownloader" : "tiktokio");
-      data = await scrapeTikTok(url);
-      if (!data || !data.status) {
-        // Silent fallback
-        setTikTokSource(isServer2 ? "tiktokio" : "tikdownloader");
-        data = await scrapeTikTok(url);
-      }
+      data = await scrapeLayered({
+        url,
+        platform: "tiktok",
+        sources: isServer2 ? ["tikdownloader", "tiktokio"] : ["tiktokio", "tikdownloader"],
+        setSource: setTikTokSource,
+        call: () => scrapeTikTok(url),
+        mirrors: [{ name: "SSSTik", scrape: scrapeSsstik }],
+      });
     } else if (
       url.includes("instagram.com") ||
       url.includes("instagr.am") ||
       url.includes("ddinstagram.com")
     ) {
-      setInstagramSource(isServer2 ? "savevid" : "indown");
-      data = await scrapeInstagram(url);
-      if (!data || !data.status) {
-        setInstagramSource(isServer2 ? "indown" : "savevid");
-        data = await scrapeInstagram(url);
-      }
+      data = await scrapeLayered({
+        url,
+        platform: "instagram",
+        sources: isServer2 ? ["savevid", "indown"] : ["indown", "savevid"],
+        setSource: setInstagramSource,
+        call: () => scrapeInstagram(url),
+      });
     } else if (
       url.includes("youtube.com") ||
       url.includes("youtu.be") ||
@@ -129,31 +154,41 @@ export async function analyzeUrlSilent(url, preferServer = "auto") {
           ? `https://www.youtube.com/watch?v=${videoMatch[1]}`
           : url;
 
-      setYouTubeSource(isServer2 ? "mobi" : "gg");
-      data = await scrapeYouTube(targetYouTubeUrl);
-      if (!data || !data.status) {
-        setYouTubeSource(isServer2 ? "gg" : "mobi");
-        data = await scrapeYouTube(targetYouTubeUrl);
-      }
+      data = await scrapeLayered({
+        url: targetYouTubeUrl,
+        platform: "youtube",
+        sources: isPlaylist
+          ? ["gg"]
+          : isServer2
+            ? ["mobi", "gg"]
+            : ["gg", "mobi"],
+        setSource: setYouTubeSource,
+        call: () => scrapeYouTube(targetYouTubeUrl),
+      });
     } else if (
       url.includes("twitter.com") ||
       /(?:^|[/.])x\.com(?:[/?#:]|$)/i.test(url) ||
       url.includes("fxtwitter.com") ||
       url.includes("vxtwitter.com")
     ) {
-      setTwitterSource(isServer2 ? "savetwt" : "tvd");
-      data = await scrapeTwitter(url);
-      if (!data || !data.status) {
-        setTwitterSource(isServer2 ? "tvd" : "savetwt");
-        data = await scrapeTwitter(url);
-      }
+      data = await scrapeLayered({
+        url,
+        platform: "twitter",
+        sources: isServer2 ? ["savetwt", "tvd"] : ["tvd", "savetwt"],
+        setSource: setTwitterSource,
+        call: () => scrapeTwitter(url),
+      });
     } else if (url.includes("spotify.com")) {
-      setSpotifySource(isServer2 ? "soundloaders" : "spotidown");
-      data = await scrapeSpotify(url);
-      if (!data || !data.status) {
-        setSpotifySource(isServer2 ? "spotidown" : "soundloaders");
-        data = await scrapeSpotify(url);
-      }
+      data = await scrapeLayered({
+        url,
+        platform: "spotify",
+        sources: isServer2
+          ? ["soundloaders", "spotidown"]
+          : ["spotidown", "soundloaders"],
+        setSource: setSpotifySource,
+        call: () => scrapeSpotify(url),
+        mirrors: [{ name: "Spotimate", scrape: scrapeSoundcloudMirror }],
+      });
     } else if (url.includes("pinterest.com") || url.includes("pin.it")) {
       data = await scrapePinterest(url);
     } else if (url.includes("music.apple.com")) {

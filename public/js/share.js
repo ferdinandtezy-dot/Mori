@@ -22,6 +22,17 @@ import {
   scrapeReddit,
   scrapeTeraBox,
 } from "./scrapers/index.js";
+import { scrapeLayered } from "./scrapers/fallback.js";
+import {
+  scrapeMediafire,
+  scrapePixeldrain,
+  scrapeGDrive,
+  scrapeDoodstream,
+  scrapeCatbox,
+  scrapeSoundcloudMirror,
+  scrapeSsstik,
+} from "./scrapers/mirrors.js";
+import { scrapeLinkHosts, detectLinkHost } from "./scrapers/linkHosts.js";
 import { cleanUrl } from "./utils/urlUtils.js";
 import { getUserAgent } from "./utils/index.js";
 import { translations, getInitialLanguage } from "./i18n/index.js";
@@ -104,9 +115,23 @@ const SERVERS = {
     { id: "spotidown", name: "Server 1", sub: "SpotiDown (Album / Track)" },
     { id: "soundloaders", name: "Server 2", sub: "SoundLoaders (Track)" },
   ],
+  mediafire: [{ id: "mediafire", name: "MediaFire", sub: "Direct file download" }],
+  pixeldrain: [{ id: "pixeldrain", name: "Pixeldrain", sub: "Direct file download" }],
+  gdrive: [{ id: "gdrive", name: "Google Drive", sub: "Direct file download" }],
+  doodstream: [{ id: "doodstream", name: "Doodstream", sub: "Video stream" }],
+  catbox: [{ id: "catbox", name: "Catbox", sub: "Direct file download" }],
+  soundcloud: [{ id: "soundcloud", name: "SoundCloud", sub: "Audio / track" }],
+  mangadex: [{ id: "mangadex", name: "MangaDex", sub: "Comic chapter pages" }],
+  komiku: [{ id: "komiku", name: "Komiku", sub: "Comic chapter pages" }],
+  komikindo: [{ id: "komikindo", name: "Komikindo", sub: "Comic chapter pages" }],
+  kiryuu: [{ id: "kiryuu", name: "Kiryuu", sub: "Comic chapter pages" }],
+  otakudesu: [{ id: "otakudesu", name: "OtakuDesu", sub: "Episode mirrors" }],
+  animetosho: [{ id: "animetosho", name: "AnimeTosho", sub: "Episode mirrors" }],
 };
 
 function detectPlatform(url) {
+  // Link hosts, comics & anime first (no core-engine equivalent).
+  if (detectLinkHost(url)) return detectLinkHost(url);
   if (url.includes("tiktok.com") || url.includes("tt.site")) return "tiktok";
   if (url.includes("instagram.com")) return "instagram";
   if (url.includes("youtube.com") || url.includes("youtu.be")) return "youtube";
@@ -274,21 +299,80 @@ window.startAnalyze = async function () {
 
   try {
     let data = null;
-    if (currentPlatform === "tiktok") {
-      setTikTokSource(selectedServer);
-      data = await scrapeTikTok(targetUrl);
+    const linkHostKeys = [
+      "mediafire",
+      "pixeldrain",
+      "gdrive",
+      "doodstream",
+      "catbox",
+      "soundcloud",
+      "mangadex",
+      "komiku",
+      "komikindo",
+      "kiryuu",
+      "otakudesu",
+      "animetosho",
+    ];
+    if (linkHostKeys.includes(currentPlatform)) {
+      data = await scrapeLayered({
+        url: targetUrl,
+        platform: currentPlatform,
+        sources: [currentPlatform],
+        call: () => scrapeLinkHosts(targetUrl, currentPlatform),
+        mirrors: [],
+      });
+    } else if (currentPlatform === "tiktok") {
+      data = await scrapeLayered({
+        url: targetUrl,
+        platform: "tiktok",
+        sources: [selectedServer || "tiktokio", "tiktokio", "tikdownloader"].filter(
+          (v, i, a) => a.indexOf(v) === i,
+        ),
+        setSource: setTikTokSource,
+        call: () => scrapeTikTok(targetUrl),
+        mirrors: [{ name: "SSSTik", scrape: scrapeSsstik }],
+      });
     } else if (currentPlatform === "instagram") {
-      setInstagramSource(selectedServer);
-      data = await scrapeInstagram(targetUrl);
+      data = await scrapeLayered({
+        url: targetUrl,
+        platform: "instagram",
+        sources: [selectedServer || "indown", "indown", "savevid"].filter(
+          (v, i, a) => a.indexOf(v) === i,
+        ),
+        setSource: setInstagramSource,
+        call: () => scrapeInstagram(targetUrl),
+      });
     } else if (currentPlatform === "youtube") {
-      setYouTubeSource(selectedServer);
-      data = await scrapeYouTube(targetUrl);
+      data = await scrapeLayered({
+        url: targetUrl,
+        platform: "youtube",
+        sources: [selectedServer || "gg", "gg", "mobi"].filter(
+          (v, i, a) => a.indexOf(v) === i,
+        ),
+        setSource: setYouTubeSource,
+        call: () => scrapeYouTube(targetUrl),
+      });
     } else if (currentPlatform === "twitter") {
-      setTwitterSource(selectedServer);
-      data = await scrapeTwitter(targetUrl);
+      data = await scrapeLayered({
+        url: targetUrl,
+        platform: "twitter",
+        sources: [selectedServer || "tvd", "tvd", "savetwt"].filter(
+          (v, i, a) => a.indexOf(v) === i,
+        ),
+        setSource: setTwitterSource,
+        call: () => scrapeTwitter(targetUrl),
+      });
     } else if (currentPlatform === "spotify") {
-      setSpotifySource(selectedServer);
-      data = await scrapeSpotify(targetUrl);
+      data = await scrapeLayered({
+        url: targetUrl,
+        platform: "spotify",
+        sources: [selectedServer || "spotidown", "spotidown", "soundloaders"].filter(
+          (v, i, a) => a.indexOf(v) === i,
+        ),
+        setSource: setSpotifySource,
+        call: () => scrapeSpotify(targetUrl),
+        mirrors: [{ name: "Spotimate", scrape: scrapeSoundcloudMirror }],
+      });
     } else if (currentPlatform === "pinterest") {
       data = await scrapePinterest(targetUrl);
     } else if (currentPlatform === "applemusic") {

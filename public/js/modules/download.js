@@ -40,6 +40,19 @@ import {
   scrapeTeraBox,
 } from "../scrapers/index.js";
 import {
+  scrapeLayered,
+} from "../scrapers/fallback.js";
+import {
+  scrapeMediafire,
+  scrapePixeldrain,
+  scrapeGDrive,
+  scrapeDoodstream,
+  scrapeCatbox,
+  scrapeSoundcloudMirror,
+  scrapeSsstik,
+} from "../scrapers/mirrors.js";
+import { scrapeLinkHosts, detectLinkHost } from "../scrapers/linkHosts.js";
+import {
   decodeHtmlEntities,
   isBatchMode,
   batchUrlInput,
@@ -695,84 +708,47 @@ downloadBtn.addEventListener("click", async () => {
     const preferServer = localStorage.getItem("mori_prefer_server") || "ask";
     if (analyzeCancelled)
       throw Object.assign(new Error("cancelled"), { _isCancelled: true });
-    if (url.includes("tiktok.com") || url.includes("tt.site")) {
-      if (preferServer === "server1") setTikTokSource("tiktokio");
-      else if (preferServer === "server2") setTikTokSource("tikdownloader");
-      else setTikTokSource(null);
-      data = await scrapeTikTok(url);
-      if (data && data.requireSource) {
-        confirmTitle.textContent =
-          translations[currentLang]["label-choose-server"] || "Choose Server";
-        confirmMessage.textContent = t("server-desc-tiktok");
-        if (cancelConfirmBtn) {
-          cancelConfirmBtn.textContent = t("btn-server-2");
-          cancelConfirmBtn.style.color = "";
-        }
-        if (okConfirmBtn) {
-          okConfirmBtn.textContent = t("btn-server-1");
-          okConfirmBtn.style.color = "";
-          okConfirmBtn.classList.add("neutral-btn");
-        }
-        confirmOverlay.classList.remove("hidden");
-        confirmOverlay.style.display = "flex";
-        const chosen = await new Promise((resolve) => {
-          confirmOverlay._onDismissOutside = () => {
-            hideConfirm();
-            resolve("tiktokio");
-          };
-          okConfirmBtn.onclick = () => {
-            confirmOverlay._onDismissOutside = null;
-            hideConfirm();
-            resolve("tiktokio");
-          };
-          cancelConfirmBtn.onclick = () => {
-            confirmOverlay._onDismissOutside = null;
-            hideConfirm();
-            resolve("tikdownloader");
-          };
-        });
-        setTikTokSource(chosen);
-        data = await scrapeTikTok(url);
-      }
+
+    // Layer 1: link hosts, comics & anime (no core-engine equivalent).
+    const linkHost = detectLinkHost(url);
+    if (linkHost) {
+      const lhRes = await scrapeLayered({
+        url,
+        platform: linkHost,
+        sources: [linkHost],
+        call: () => scrapeLinkHosts(url, linkHost),
+        mirrors: [],
+      });
+      data = lhRes;
+    } else if (url.includes("tiktok.com") || url.includes("tt.site")) {
+      // Layered: tiktokio -> tikdownloader -> ssstik mirror.
+      data = await scrapeLayered({
+        url,
+        platform: "tiktok",
+        sources:
+          preferServer === "server1"
+            ? ["tiktokio"]
+            : preferServer === "server2"
+              ? ["tikdownloader"]
+              : ["tiktokio", "tikdownloader"],
+        setSource: setTikTokSource,
+        call: () => scrapeTikTok(url),
+        mirrors: [{ name: "SSSTik", scrape: scrapeSsstik }],
+      });
     } else if (url.includes("instagram.com")) {
-      if (preferServer === "server1") setInstagramSource("indown");
-      else if (preferServer === "server2") setInstagramSource("savevid");
-      else setInstagramSource(null);
-      data = await scrapeInstagram(url);
-      if (data && data.requireSource) {
-        confirmTitle.textContent =
-          translations[currentLang]["label-choose-server"] || "Choose Server";
-        confirmMessage.textContent = t("server-desc-instagram");
-        if (cancelConfirmBtn) {
-          cancelConfirmBtn.textContent = t("btn-server-2");
-          cancelConfirmBtn.style.color = "";
-        }
-        if (okConfirmBtn) {
-          okConfirmBtn.textContent = t("btn-server-1");
-          okConfirmBtn.style.color = "";
-          okConfirmBtn.classList.add("neutral-btn");
-        }
-        confirmOverlay.classList.remove("hidden");
-        confirmOverlay.style.display = "flex";
-        const chosen = await new Promise((resolve) => {
-          confirmOverlay._onDismissOutside = () => {
-            hideConfirm();
-            resolve("indown");
-          };
-          okConfirmBtn.onclick = () => {
-            confirmOverlay._onDismissOutside = null;
-            hideConfirm();
-            resolve("indown");
-          };
-          cancelConfirmBtn.onclick = () => {
-            confirmOverlay._onDismissOutside = null;
-            hideConfirm();
-            resolve("savevid");
-          };
-        });
-        setInstagramSource(chosen);
-        data = await scrapeInstagram(url);
-      }
+      // Layered: indown -> savevid.
+      data = await scrapeLayered({
+        url,
+        platform: "instagram",
+        sources:
+          preferServer === "server1"
+            ? ["indown"]
+            : preferServer === "server2"
+              ? ["savevid"]
+              : ["indown", "savevid"],
+        setSource: setInstagramSource,
+        call: () => scrapeInstagram(url),
+      });
     } else if (url.includes("youtube.com") || url.includes("youtu.be")) {
       const playlistMatch = url.match(/[?&]list=([^"&?\/\s]+)/i);
       const videoMatch = url.match(
@@ -784,48 +760,20 @@ downloadBtn.addEventListener("click", async () => {
         !isPlaylist && videoMatch?.[1]
           ? `https://www.youtube.com/watch?v=${videoMatch[1]}`
           : url;
-      if (isPlaylist) {
-        setYouTubeSource("gg");
-      } else {
-        if (preferServer === "server1") setYouTubeSource("gg");
-        else if (preferServer === "server2") setYouTubeSource("mobi");
-        else setYouTubeSource(null);
-      }
-      data = await scrapeYouTube(targetYouTubeUrl);
-      if (data && data.requireSource) {
-        confirmTitle.textContent =
-          translations[currentLang]["label-choose-server"] || "Choose Server";
-        confirmMessage.textContent = t("server-desc-youtube");
-        if (cancelConfirmBtn) {
-          cancelConfirmBtn.textContent = t("btn-server-2");
-          cancelConfirmBtn.style.color = "";
-        }
-        if (okConfirmBtn) {
-          okConfirmBtn.textContent = t("btn-server-1");
-          okConfirmBtn.style.color = "";
-          okConfirmBtn.classList.add("neutral-btn");
-        }
-        confirmOverlay.classList.remove("hidden");
-        confirmOverlay.style.display = "flex";
-        const chosen = await new Promise((resolve) => {
-          confirmOverlay._onDismissOutside = () => {
-            hideConfirm();
-            resolve("gg");
-          };
-          okConfirmBtn.onclick = () => {
-            confirmOverlay._onDismissOutside = null;
-            hideConfirm();
-            resolve("gg");
-          };
-          cancelConfirmBtn.onclick = () => {
-            confirmOverlay._onDismissOutside = null;
-            hideConfirm();
-            resolve("mobi");
-          };
-        });
-        setYouTubeSource(chosen);
-        data = await scrapeYouTube(targetYouTubeUrl);
-      }
+      // Layered: gg -> mobi (playlist always gg).
+      data = await scrapeLayered({
+        url: targetYouTubeUrl,
+        platform: "youtube",
+        sources: isPlaylist
+          ? ["gg"]
+          : preferServer === "server1"
+            ? ["gg"]
+            : preferServer === "server2"
+              ? ["mobi"]
+              : ["gg", "mobi"],
+        setSource: setYouTubeSource,
+        call: () => scrapeYouTube(targetYouTubeUrl),
+      });
     } else if (
       url.includes("twitter.com") ||
       /(?:^|[/.])x\.com(?:[/?#:]|$)/i.test(url) ||
@@ -833,83 +781,34 @@ downloadBtn.addEventListener("click", async () => {
       url.includes("fxtwitter.com") ||
       url.includes("vxtwitter.com")
     ) {
-      if (preferServer === "server1") setTwitterSource("tvd");
-      else if (preferServer === "server2") setTwitterSource("savetwt");
-      else setTwitterSource(null);
-      data = await scrapeTwitter(url);
-      if (data && data.requireSource) {
-        confirmTitle.textContent =
-          translations[currentLang]["label-choose-server"] || "Choose Server";
-        confirmMessage.textContent = t("server-desc-twitter");
-        if (cancelConfirmBtn) {
-          cancelConfirmBtn.textContent = t("btn-server-2");
-          cancelConfirmBtn.style.color = "";
-        }
-        if (okConfirmBtn) {
-          okConfirmBtn.textContent = t("btn-server-1");
-          okConfirmBtn.style.color = "";
-          okConfirmBtn.classList.add("neutral-btn");
-        }
-        confirmOverlay.classList.remove("hidden");
-        confirmOverlay.style.display = "flex";
-        const chosen = await new Promise((resolve) => {
-          confirmOverlay._onDismissOutside = () => {
-            hideConfirm();
-            resolve("tvd");
-          };
-          okConfirmBtn.onclick = () => {
-            confirmOverlay._onDismissOutside = null;
-            hideConfirm();
-            resolve("tvd");
-          };
-          cancelConfirmBtn.onclick = () => {
-            confirmOverlay._onDismissOutside = null;
-            hideConfirm();
-            resolve("savetwt");
-          };
-        });
-        setTwitterSource(chosen);
-        data = await scrapeTwitter(url);
-      }
+      // Layered: tvd -> savetwt.
+      data = await scrapeLayered({
+        url,
+        platform: "twitter",
+        sources:
+          preferServer === "server1"
+            ? ["tvd"]
+            : preferServer === "server2"
+              ? ["savetwt"]
+              : ["tvd", "savetwt"],
+        setSource: setTwitterSource,
+        call: () => scrapeTwitter(url),
+      });
     } else if (url.includes("spotify.com")) {
-      if (preferServer === "server1") setSpotifySource("spotidown");
-      else if (preferServer === "server2") setSpotifySource("soundloaders");
-      else setSpotifySource(null);
-      data = await scrapeSpotify(url);
-      if (data && data.requireSource) {
-        confirmTitle.textContent =
-          translations[currentLang]["label-choose-server"] || "Choose Server";
-        confirmMessage.textContent = t("server-desc-spotify");
-        if (cancelConfirmBtn) {
-          cancelConfirmBtn.textContent = t("btn-server-2");
-          cancelConfirmBtn.style.color = "";
-        }
-        if (okConfirmBtn) {
-          okConfirmBtn.textContent = t("btn-server-1");
-          okConfirmBtn.style.color = "";
-          okConfirmBtn.classList.add("neutral-btn");
-        }
-        confirmOverlay.classList.remove("hidden");
-        confirmOverlay.style.display = "flex";
-        const chosen = await new Promise((resolve) => {
-          confirmOverlay._onDismissOutside = () => {
-            hideConfirm();
-            resolve("spotidown");
-          };
-          okConfirmBtn.onclick = () => {
-            confirmOverlay._onDismissOutside = null;
-            hideConfirm();
-            resolve("spotidown");
-          };
-          cancelConfirmBtn.onclick = () => {
-            confirmOverlay._onDismissOutside = null;
-            hideConfirm();
-            resolve("soundloaders");
-          };
-        });
-        setSpotifySource(chosen);
-        data = await scrapeSpotify(url);
-      }
+      // Layered: spotidown -> soundloaders -> spotimate mirror.
+      data = await scrapeLayered({
+        url,
+        platform: "spotify",
+        sources:
+          preferServer === "server1"
+            ? ["spotidown"]
+            : preferServer === "server2"
+              ? ["soundloaders"]
+              : ["spotidown", "soundloaders"],
+        setSource: setSpotifySource,
+        call: () => scrapeSpotify(url),
+        mirrors: [{ name: "Spotimate", scrape: scrapeSoundcloudMirror }],
+      });
     } else if (url.includes("pinterest.com") || url.includes("pin.it")) {
       data = await scrapePinterest(url);
     } else if (url.includes("music.apple.com")) {
