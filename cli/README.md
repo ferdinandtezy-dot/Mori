@@ -8,7 +8,7 @@
   <a href="https://www.npmjs.com/package/@ferdinandtezy-dot/comot"><img src="https://img.shields.io/npm/v/@ferdinandtezy-dot/comot?style=flat-square&color=blue" alt="NPM Version"></a>
   <a href="https://www.npmjs.com/package/@ferdinandtezy-dot/comot"><img src="https://img.shields.io/npm/dm/@ferdinandtezy-dot/comot?style=flat-square&color=green" alt="NPM Downloads"></a>
   <a href="https://github.com/ferdinandtezy-dot/Comot"><img src="https://img.shields.io/badge/License-GPL--3.0-blue?style=flat-square" alt="License"></a>
-  <a href="https://github.com/ferdinandtezy-dot/Comot"><img src="https://img.shields.io/badge/GitHub-coflyn%2FComot-black?style=flat-square&logo=github" alt="GitHub"></a>
+  <a href="https://github.com/ferdinandtezy-dot/Comot"><img src="https://img.shields.io/badge/GitHub-ferdinandtezy--dot%2FComot-black?style=flat-square&logo=github" alt="GitHub"></a>
 </p>
 
 <p align="center">

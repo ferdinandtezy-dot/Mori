@@ -207,7 +207,6 @@ export default {
   "label-speed": "Kecepatan",
   "label-storagesize": "Total Ukuran Media",
   "label-subfolder-downloads": "Subfolder di Downloads",
-  "label-support": "Dukung Saya",
   "label-test-latency": "Cek Latensi Server",
   "label-text-size": "Ukuran Teks",
   "label-toast-duration": "Durasi Toast",

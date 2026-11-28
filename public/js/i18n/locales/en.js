@@ -207,7 +207,6 @@ export default {
   "label-speed": "Speed",
   "label-storagesize": "Total Media Size",
   "label-subfolder-downloads": "Subfolder in Downloads",
-  "label-support": "Support Me",
   "label-test-latency": "Check Server Latency",
   "label-text-size": "Text Size",
   "label-toast-duration": "Toast Duration",

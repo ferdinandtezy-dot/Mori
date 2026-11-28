@@ -255,6 +255,5 @@ When modifying styles:
 
 ---
 
-Developed with ❤️ by coflyn.  
-GitHub: https://github.com/coflyn  
-Instagram: @\_coflyn
+Developed by Ferdinand (ferdinandtezy-dot). Based on Mori by coflyn — GNU GPL v3.0.  
+GitHub: https://github.com/ferdinandtezy-dot/Comot

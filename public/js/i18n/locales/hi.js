@@ -203,7 +203,6 @@ export default {
   "label-speed": "गति",
   "label-storagesize": "कुल मीडिया आकार",
   "label-subfolder-downloads": "Downloads में सबफ़ोल्डर",
-  "label-support": "सपोर्ट करें",
   "label-test-latency": "सर्वर लेटेंसी जांचें",
   "label-text-size": "टेक्स्ट का आकार",
   "label-toast-duration": "टोस्ट अवधि",

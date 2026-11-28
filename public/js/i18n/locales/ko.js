@@ -203,7 +203,6 @@ export default {
   "label-speed": "속도",
   "label-storagesize": "총 미디어 용량",
   "label-subfolder-downloads": "다운로드 내 하위 폴더",
-  "label-support": "후원하기",
   "label-test-latency": "서버 지연 시간 확인",
   "label-text-size": "텍스트 크기",
   "label-toast-duration": "토스트 지속 시간",

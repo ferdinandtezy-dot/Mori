@@ -109,7 +109,5 @@ Comot is **100% ad-free, open-source, and contains zero trackers or telemetry**.
 
 ---
 
-Developed with ❤️ by coflyn.  
-WhatsApp Channel: https://whatsapp.com/channel/0029VbDXoqs6mYPSVp4UcT2A  
-GitHub: https://github.com/coflyn  
-Instagram: @\_coflyn
+Developed by Ferdinand (ferdinandtezy-dot). Based on Mori by coflyn — GNU GPL v3.0.  
+GitHub: https://github.com/ferdinandtezy-dot/Comot  

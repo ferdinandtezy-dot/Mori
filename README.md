@@ -20,10 +20,6 @@
 
 Save videos, photos, and audio from 16 platforms with built-in media tools. No watermarks, accounts, or tracking. Everything runs locally on your device.
 
-<a href="https://sociabuzz.com/coflyn/tribe" target="_blank">
-  <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="60" />
-</a>
-
 </div>
 
 ## Screenshots
@@ -339,7 +335,5 @@ Comot is licensed under the [GNU General Public License v3.0 (GPL-3.0)](LICENSE)
 
 ---
 
-Developed by coflyn.  
-WhatsApp Channel: https://whatsapp.com/channel/0029VbDXoqs6mYPSVp4UcT2A  
-GitHub: https://github.com/coflyn  
-Instagram: @\_coflyn
+Developed by Ferdinand (ferdinandtezy-dot). Based on Mori by coflyn — GNU GPL v3.0.  
+GitHub: https://github.com/ferdinandtezy-dot/Comot  

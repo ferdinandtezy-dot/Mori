@@ -207,7 +207,6 @@ export default {
   "label-speed": "速度",
   "label-storagesize": "媒体总大小",
   "label-subfolder-downloads": "下载文件夹中的子文件夹",
-  "label-support": "支持我",
   "label-test-latency": "测试服务器延迟",
   "label-text-size": "字体大小",
   "label-toast-duration": "提示持续时间",

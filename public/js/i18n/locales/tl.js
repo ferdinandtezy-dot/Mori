@@ -203,7 +203,6 @@ export default {
   "label-speed": "Bilis",
   "label-storagesize": "Kabuuang Laki ng Media",
   "label-subfolder-downloads": "Subfolder sa Downloads",
-  "label-support": "Suportahan Ako",
   "label-test-latency": "Suriin ang Latency ng Server",
   "label-text-size": "Laki ng Teksto",
   "label-toast-duration": "Tagal ng Notipikasyon",

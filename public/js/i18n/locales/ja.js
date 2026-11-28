@@ -220,7 +220,6 @@
   "label-speed": "速度",
   "label-storagesize": "合計メディアサイズ",
   "label-subfolder-downloads": "ダウンロード内のサブフォルダ",
-  "label-support": "応援する",
   "label-test-latency": "サーバーのレイテンシを確認",
   "label-text-size": "文字サイズ",
   "label-toast-duration": "トースト表示時間",

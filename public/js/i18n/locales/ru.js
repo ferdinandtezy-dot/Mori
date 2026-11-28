@@ -203,7 +203,6 @@ export default {
   "label-speed": "Скорость",
   "label-storagesize": "Общий объем медиа",
   "label-subfolder-downloads": "Подпапка в Downloads",
-  "label-support": "Поддержать",
   "label-test-latency": "Проверить пинг серверов",
   "label-text-size": "Размер текста",
   "label-toast-duration": "Длительность уведомлений",

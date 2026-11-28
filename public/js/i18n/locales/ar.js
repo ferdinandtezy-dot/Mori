@@ -203,7 +203,6 @@ export default {
   "label-speed": "السرعة",
   "label-storagesize": "إجمالي مساحة الوسائط",
   "label-subfolder-downloads": "مجلد فرعي في التنزيلات",
-  "label-support": "ادعمني",
   "label-test-latency": "فحص سرعة استجابة الخادم",
   "label-text-size": "حجم الخط",
   "label-toast-duration": "مدة ظهور التنبيهات",
